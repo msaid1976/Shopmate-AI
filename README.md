@@ -54,26 +54,75 @@ If a guardrail call errors, the request continues (**fail-open**) and the error 
 | Input and output policy check | `openai/gpt-oss-safeguard-20b` |
 | Evaluation judge | `openai/gpt-oss-120b` |
 
-## Store features
+### What the guardrails catch
 
-| Area | What it does |
+| Stage | Checks for |
 |---|---|
-| **Catalog** | Men, Women and Kids categories, price filter, sizes and colours |
-| **Cart and checkout** | Guest or signed-in cart, one-click "Buy All Now", order history (no payment processing) |
-| **Accounts** | Email and password (bcrypt) or Google Sign-In, profile editing, avatar, account deletion |
-| **Admin** | Add, edit and delete products; bulk import from Excel plus a ZIP of images |
+| Input | Prompt injection, jailbreaks, prompt or secret extraction, violent or illegal requests, self-harm, hate and harassment, sexual content |
+| Output | Prompt leaks, made-up discounts or refunds, unsafe content, jailbroken personas |
+
+A blocked message gets one consistent refusal that points the shopper to customer care.
+
+## Features
+
+### AI shopping assistant
+
+- Chat widget available on every page, with product cards that link to the catalog.
+- Understands requests such as *"men's shirts under 2000"*.
+- Matches every word of a search phrase, so *"Slim Fit Jeans"* still finds *"Slim Fit Blue Jeans"*.
+- Instructed never to invent product names, prices or details.
+- Falls back to a friendly customer-care message if the agent fails.
+
+### Storefront and catalog
+
+- Browse Men, Women and Kids clothing and filter by price range.
+- Product pages with description, price, sizes, colours and image, plus a placeholder when no image exists.
+- Hash-based routing, fixed navigation, active-category highlight and smooth scroll to results.
+
+### Cart and orders
+
+- Guest shopping through an auto-generated session, no account needed to check out.
+- Repeat additions increase quantity, with a live cart badge and running total.
+- "Buy All Now" records a timestamped order with the price for each cart line; no payment processing.
+- Order history, newest first.
+
+### Accounts and profile
+
+- Register and sign in with email or username; passwords are hashed with bcrypt.
+- Google Sign-In with server-side ID-token verification.
+- Current password required to change username, email or password.
+- Avatar upload, shown in the header, and password-confirmed account deletion.
+
+### Admin and bulk import
+
+- Add, edit, delete and delete-all products, with image upload.
+- Bulk add as JSON, or import an Excel workbook plus a ZIP of images.
+- The importer validates required columns, matches image names case-insensitively, skips bad rows without losing good ones and returns a row-by-row error report.
+
+## Reliability and observability
+
+- Unique MongoDB indexes on email and username.
+- Pydantic validation on request models, and HTML escaping of user and database text in the UI.
+- 20-second request timeout and consistent error handling in the frontend API client.
+- Password hashes are never returned by the API.
+- Logfire traces for FastAPI requests, Pydantic validation, agent runs, guardrail blocks and errors.
 
 ## Tech stack
 
-| Layer | Technology |
+| Technology | Role |
 |---|---|
-| Frontend | JavaScript ES modules and CSS, no build step |
-| Backend | Python 3.11, FastAPI, Pydantic |
-| Database | MongoDB Atlas (PyMongo) |
-| AI | Pydantic AI, Groq, Pydantic Evals |
-| Observability | Pydantic Logfire |
-| Gateway (optional) | Portkey |
-| Deployment | Docker, Cloud Build, Artifact Registry, Secret Manager, Cloud Run |
+| JavaScript ES modules, CSS | Storefront and chat widget, no build step |
+| Python 3.11, FastAPI, Uvicorn | REST API and static site hosting in one process |
+| Pydantic, pydantic-settings | Request validation and typed configuration |
+| MongoDB Atlas, PyMongo | Users, products, carts and orders |
+| Pydantic AI, Groq | Tool-calling agent and model inference |
+| Pydantic Evals | Evaluation suite and LLM-as-a-judge |
+| Pydantic Logfire | Tracing and logging |
+| Portkey (optional) | LLM gateway in front of Groq |
+| bcrypt, google-auth | Password hashing and Google token verification |
+| openpyxl, python-multipart | Excel import and file uploads |
+| Docker, Cloud Build, Artifact Registry | Container build and image storage |
+| Secret Manager, Cloud Run | Secrets and managed hosting |
 
 ## Quick start
 
